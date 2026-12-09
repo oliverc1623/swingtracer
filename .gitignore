@@ -1,0 +1,25 @@
+# Clips and everything rendered from them stay out of the repo (README images live in docs/).
+*.mp4
+*.mov
+*.MOV
+*.m4v
+*.heic
+*.jpg
+*.jpeg
+*.png
+*.gif
+!docs/**
+# Sidecars written next to clips
+*.pose.json
+*.club.json
+*.tracer.json
+*.report.json
+history.jsonl
+# Python / tooling
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.DS_Store

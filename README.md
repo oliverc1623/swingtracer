@@ -1,0 +1,89 @@
+# swingtracer
+
+Golf swing video analysis from a phone clip:
+
+- **Ball tracer:** a TV-style ball flight line on down-the-line clips.
+- **Head (`--head`):** how far the head moves up and down and toward the ball, in cm, with a slow-motion replay.
+- **Club (`--club`):** shaft and clubhead tracking against 2D swing-plane lines, with readouts at the P2, P3, P5 and P6 checkpoints.
+- **Face-on (`--faceon`):** hip and head sway, pelvis shift, spine, shoulder and hip tilt, and backswing:downswing tempo.
+- **Shorts (`--shorts`):** a 1080×1920 version of a face-on render for YouTube Shorts and Reels.
+
+Everything runs locally. Pose comes from MediaPipe, the club and ball from OpenCV, and video encoding from ffmpeg.
+
+| Face-on (address · top · impact) | Shorts | Ball tracer | Swing plane |
+|---|---|---|---|
+| ![face-on](docs/faceon.jpg) | ![shorts](docs/shorts.jpg) | ![tracer](docs/tracer.jpg) | ![plane](docs/plane.jpg) |
+
+## Install
+
+```sh
+brew install ffmpeg            # or apt-get install ffmpeg
+python3 -m venv .venv
+.venv/bin/pip install -e ".[pose]"
+```
+
+The pose model (about 30 MB) downloads to `~/.cache/tracer/` the first time you use `--head`, `--club` or `--faceon`.
+
+## Use
+
+```sh
+# Down the line: ball tracer. Opens a picker on first run: click the apex and the landing spot.
+swingtracer SWING.mp4
+
+# Down the line: head movement and swing plane, no tracer
+swingtracer SWING.mp4 --head --club --no-trace
+
+# Face-on: body analysis, plus a phone-shaped copy for Shorts
+swingtracer SWING.mp4 --faceon --height-cm 183
+swingtracer SWING.mp4 --faceon --shorts --height-cm 183
+```
+
+Outputs are written next to the clip:
+
+| Output | From |
+|---|---|
+| `SWING_traced.mp4` | the ball tracer |
+| `SWING_analysis.mp4` | `--head` / `--club` |
+| `SWING_faceon.mp4` and `SWING_faceon.jpg` (a three-panel still) | `--faceon` |
+| `SWING_faceon_shorts.mp4` | `--shorts` |
+| `SWING_plane.jpg` | `--club` |
+
+Analysis is cached in sidecar files next to the clip (`*.pose.json`, `*.club.json`, `*.tracer.json`), so reruns with different options are fast.
+
+**Useful overrides:**
+- `--impact-frame N` and `--top-frame N`: set impact or the top of the backswing by hand when detection is off.
+- `--repick`: click the tracer points again.
+- `--fix-club`: click the clubhead on frames the club tracker got wrong.
+- `swingtracer -h` lists every option.
+
+### How the numbers are measured
+
+- **Scale (cm).** Face-on: from your height (`--height-cm`), because the ball sits closer to the camera than your body. Down the line: from the ball's diameter.
+- **Top of backswing.** Face-on: where the club turns around, not where the hands are highest. On a real clip the hands' highest point came 9 frames (0.15 s) too late, which pushed the tempo ratio from 2.5:1 up to 4.8:1.
+- **Impact.** The first frame with the ball gone. Without a visible ball, it's estimated from the hands, which is often a frame or two early.
+
+### Filming tips
+
+- **Tripod.** Face-on: square to your chest at about hip height. Down the line: behind your hands, pointing along the target line.
+- **Framing.** Keep your whole body, the ball and the club at the top of the backswing in frame.
+- **Frame rate.** 60 fps or more. At 30 fps the ball is visible for only a few frames.
+- **Ball.** A white ball works best for detecting impact face-on.
+
+## Tests
+
+```sh
+.venv/bin/pip install -e ".[pose,dev]"
+.venv/bin/pytest
+```
+
+The tests are synthetic (generated poses and frames), so no video files are needed.
+
+## Roadmap
+
+1. **Pipeline:** split from the CLI; auto-detect face-on vs down-the-line; save your height in a config file.
+2. **Coach:** one thing to work on, picked from each clip's numbers and tracked across sessions.
+3. **Local web app (`swingtracer serve`):** pick clips, choose options, click tracer points and scrub frames in the browser.
+
+## License
+
+None yet: all rights reserved for now.
