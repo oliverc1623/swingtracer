@@ -37,7 +37,8 @@ class ClubHud:
     def __init__(self, ct: ClubTrack, W: int, H: int, fps: float, corner: str = "top"):
         self.ct, self.W, self.H, self.fps = ct, W, H, fps
         self.s = s = W / ct.w  # analysis px -> output px
-        self.u = W / 100
+        # Size off the short side: W / 100 assumed portrait and doubled the panels on landscape clips.
+        self.u = min(W, H) / 100
         self.head = ct.head * s
         self.grip = ct.grip * s
         self.strike = ct.strike * s if ct.strike is not None else None

@@ -37,7 +37,8 @@ def _fmt(v: float, unit: str) -> str:
 class Hud:
     def __init__(self, track: HeadTrack, W: int, H: int, fps: float):
         self.t, self.W, self.H, self.fps = track, W, H, fps
-        self.u = u = W / 100
+        # Size off the short side: W / 100 assumed portrait and doubled the panels on landscape clips.
+        self.u = u = min(W, H) / 100
         n = len(track.head)
         self.t0 = max(0, track.address - round(0.25 * fps))
         self.t1 = min(n - 1, track.impact + round(0.8 * fps))
