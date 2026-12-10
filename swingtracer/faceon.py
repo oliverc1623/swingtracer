@@ -40,6 +40,7 @@ import cv2
 import numpy as np
 
 from . import video
+from .coach import THRESH
 from .detect import _disk_series, _impact_from_series, _step_fit
 from .head import BALL_MM, EAR_TO_HEEL, _address, _events, _fill
 
@@ -47,11 +48,12 @@ L_EAR, R_EAR, L_SH, R_SH, L_HIP, R_HIP = 7, 8, 11, 12, 23, 24
 L_HEEL, R_HEEL, L_TOE, R_TOE = 29, 30, 31, 32
 
 # Colour thresholds (cm). Provisional: they only pick green/amber/red.
-TRAIL_SWAY_CM = (2.5, 5.0)  # trail hip moving away from the target, beyond its address line
-HEAD_TOWARD_CM = (2.5, 5.0)  # head moving toward the target before impact
-HEAD_AWAY_CM = (5.0, 10.0)  # head moving away from the target (some is normal in the backswing)
-PELVIS_IMPACT_CM = (5.0, 0.0)  # pelvis toward target at impact: >= first is green, < second is red
-TEMPO_REF = 3.0  # commonly quoted backswing:downswing ratio, shown as a reference mark
+# HUD colour bands, shared with the coach (coach.THRESH) so a red number and a tip always agree.
+TRAIL_SWAY_CM = THRESH["trail_sway_cm"]  # trail hip moving away from the target, beyond its address line
+HEAD_TOWARD_CM = THRESH["head_toward_cm"]  # head moving toward the target before impact
+HEAD_AWAY_CM = THRESH["head_away_cm"]  # head moving away from the target (some is normal in the backswing)
+PELVIS_IMPACT_CM = THRESH["pelvis_impact_cm"]  # pelvis toward target at impact: >= first green, < second red
+TEMPO_REF = THRESH["tempo_ref"]  # commonly quoted backswing:downswing ratio, shown as a reference mark
 
 
 def _series(pose: dict, k: int) -> list:

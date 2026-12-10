@@ -41,6 +41,8 @@ class Outputs:
     stills: list[Path] = field(default_factory=list)
     view: str = "dtl"
     tracks: dict = field(default_factory=dict)  # "head" / "club" / "faceon" -> analysis object
+    tip: object | None = None  # coach.Tip
+    report: dict = field(default_factory=dict)
 
 
 def sidecar_path(src: Path) -> Path:
@@ -347,6 +349,10 @@ def render(src, opts: RenderOptions, *, log: Callable[[str], None] = print,
         ft = tracks["faceon"] = faceon_track(info, src, opts, log)
         fhud = FaceOnHud(ft, W, H, fps, shorts=opts.shorts and landscape)
 
+    tip = report = None
+    if opts.coach:
+        tip, report = _coach(src, info, opts, geo, tracks, log)
+
     def tail_start(i: int, s: float) -> float | None:
         if not tail_len:
             return None
@@ -420,6 +426,13 @@ def render(src, opts: RenderOptions, *, log: Callable[[str], None] = print,
                 n_replay += reps
                 if progress is not None:
                     progress("replay", (j + 1) / len(keep))
+        n_card = 0
+        if opts.tip_card and tip is not None:
+            from . import tipcard
+            card = tipcard.render(tip, out_size)
+            n_card = round(4.0 * fps)
+            for _ in range(n_card):
+                writer.write(card)
     finally:
         writer.close()
     stills = []
@@ -433,8 +446,37 @@ def render(src, opts: RenderOptions, *, log: Callable[[str], None] = print,
         cv2.imwrite(str(snap), fhud.snapshot(snap_frames), [cv2.IMWRITE_JPEG_QUALITY, 92])
         stills.append(snap)
         log(f"wrote {snap}")
-    log(f"wrote {out} ({i + n_replay} frames: {n_src} from source + {i - n_src} freeze"
-        f"{f' + {n_replay} replay' if n_replay else ''}) in {time.time() - t:.1f}s")
+    log(f"wrote {out} ({i + n_replay + n_card} frames: {n_src} from source + {i - n_src} freeze"
+        f"{f' + {n_replay} replay' if n_replay else ''}{f' + {n_card} tip card' if n_card else ''})"
+        f" in {time.time() - t:.1f}s")
+    if tip is not None:
+        log("")
+        for line in tip.lines():
+            log(line)
     if progress is not None:
         progress("done", 1.0)
-    return Outputs(video=out, stills=stills, view=the_view, tracks=tracks)
+    return Outputs(video=out, stills=stills, view=the_view, tracks=tracks, tip=tip, report=report or {})
+
+
+def _coach(src: Path, info: video.VideoInfo, opts: RenderOptions, geo: dict, tracks: dict, log):
+    """Run the coach on whatever was analysed. A plain tracer run on a down-the-line clip
+    also measures the head (pose is cached), so every clip gets a tip."""
+    from . import coach
+    tr = dict(tracks)
+    if not tr and not opts.faceon and geo.get("impact_frame") is not None:
+        try:
+            import mediapipe  # noqa: F401
+            tr["head"] = head_track(info, src, opts, geo, lambda *_: None)
+        except ImportError:
+            log("coach: skipped (needs the pose model: pip install -e '.[pose]')")
+            return None, None
+        except RuntimeError as e:
+            log(f"coach: skipped ({e})")
+            return None, None
+    if not tr:
+        log("coach: skipped (nothing measured on this clip)")
+        return None, None
+    tip, report = coach.coach(src, tr)
+    if tip is not None:
+        log(f"saved {src.stem}.report.json and {coach.HISTORY}")
+    return tip, report
