@@ -58,7 +58,17 @@ def _cv_pick_club(*a, **k):
 
 
 def main(argv=None) -> None:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["serve"]:
+        try:
+            from .web.server import main as serve
+        except ImportError:
+            raise SystemExit("the app needs its extras: pip install -e '.[web]'") from None
+        return serve(argv[1:])
+    if argv[:1] == ["render"]:  # `swingtracer render CLIP ...` is the same as `swingtracer CLIP ...`
+        argv = argv[1:]
     ap = argparse.ArgumentParser(prog="swingtracer",
+                                 epilog="Run `swingtracer serve --clips FOLDER` for the app in your browser.",
                                  description="Golf swing video analysis: ball tracer, head/club overlays "
                                              "(down the line) and face-on body analysis.")
     ap.add_argument("input")

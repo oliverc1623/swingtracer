@@ -18,5 +18,5 @@ jobs:
       - name: ffmpeg
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update && sudo apt-get install -y ffmpeg; else brew install ffmpeg; fi
-      - run: pip install -e ".[pose,dev]"
+      - run: pip install -e ".[pose,web,dev]"
       - run: pytest -q

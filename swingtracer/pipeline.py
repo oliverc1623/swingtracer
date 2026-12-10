@@ -459,22 +459,24 @@ def render(src, opts: RenderOptions, *, log: Callable[[str], None] = print,
 
 
 def _coach(src: Path, info: video.VideoInfo, opts: RenderOptions, geo: dict, tracks: dict, log):
-    """Run the coach on whatever was analysed. A plain tracer run on a down-the-line clip
-    also measures the head (pose is cached), so every clip gets a tip."""
+    """Run the coach on whatever was analysed. Down-the-line runs without --head also
+    measure the head (pose is cached), so every clip gets a tip and the height rules,
+    which rank above swing plane, are always checked."""
     from . import coach
     tr = dict(tracks)
-    if not tr and not opts.faceon and geo.get("impact_frame") is not None:
+    if "head" not in tr and not opts.faceon and geo.get("impact_frame") is not None:
         try:
             import mediapipe  # noqa: F401
             tr["head"] = head_track(info, src, opts, geo, lambda *_: None)
         except ImportError:
-            log("coach: skipped (needs the pose model: pip install -e '.[pose]')")
-            return None, None
+            if not tr:
+                log("coach: skipped (needs the pose model: pip install -e '.[pose]')")
         except RuntimeError as e:
-            log(f"coach: skipped ({e})")
-            return None, None
+            if not tr:
+                log(f"coach: skipped ({e})")
     if not tr:
-        log("coach: skipped (nothing measured on this clip)")
+        if geo.get("impact_frame") is None and not opts.faceon:
+            log("coach: skipped (no impact frame found on this clip)")
         return None, None
     tip, report = coach.coach(src, tr)
     if tip is not None:

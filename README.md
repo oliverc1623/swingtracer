@@ -8,6 +8,7 @@ Golf swing video analysis from a phone clip:
 - **Face-on (`--faceon`):** hip and head sway, pelvis shift, spine, shoulder and hip tilt, and backswing:downswing tempo.
 - **Shorts (`--shorts`):** a 1080×1920 version for YouTube Shorts and Reels.
 - **Coach:** every clip ends with **one thing to work on**, picked from its numbers and your earlier clips.
+- **App (`swingtracer serve`):** a browser page on your own computer for all of the above: add clips, scrub frames, click picks, render, and see the tip.
 
 Everything runs locally. Pose comes from MediaPipe, the club and ball from OpenCV, and video encoding from ffmpeg.
 
@@ -20,12 +21,34 @@ Everything runs locally. Pose comes from MediaPipe, the club and ball from OpenC
 ```sh
 brew install ffmpeg            # or apt-get install ffmpeg
 python3 -m venv .venv
-.venv/bin/pip install -e ".[pose]"
+.venv/bin/pip install -e ".[pose,web]"   # web: only needed for the app
 ```
 
 The pose model (about 30 MB) downloads to `~/.cache/tracer/` the first time you use `--head`, `--club` or `--faceon`.
 
-## Use
+## The app
+
+```sh
+.venv/bin/swingtracer serve --clips ~/Documents/golf-videos
+```
+
+This opens `http://127.0.0.1:8765/` in your browser. It runs only on your computer: the server accepts connections from this machine only, and nothing is uploaded anywhere. "Add clips" copies videos into the clips folder.
+
+![app](docs/app.jpg)
+
+- **Library:** your clips, newest first, each with its view and latest tip. Above them, what you're working on for each camera view and how that number has moved.
+- **Clip page:**
+  - Scrub every frame with the slider or the arrow keys (Shift steps 10). HDR clips are tone-mapped the same way as the renders.
+  - Pick the camera view and the options, then **Render**. Progress and the log show under the button.
+  - Results appear below the frame: the tip, the numbers, and every video and still made from the clip, ready to play or download.
+- **Tools above the frame** replace the CLI's pop-up windows:
+  - **Tracer:** *Find the ball*, then click the apex and the landing spot. *Move ball* fixes a missed ball.
+  - **Club:** shows the tracked shaft. Click the clubhead on frames where it's wrong, then render with "Club and swing plane".
+  - **Impact = this frame** and **Top = this frame** set the impact and top of the backswing by hand.
+
+One render runs at a time, and others wait in line. Scrubbing frames are cached in `~/.cache/swingtracer/`.
+
+## Use the command line
 
 ```sh
 # No mode flag: the camera view is detected from the pose. A face-on clip gets --faceon;
@@ -120,7 +143,7 @@ The thresholds are provisional, picked from real clips and common coaching range
 ## Tests
 
 ```sh
-.venv/bin/pip install -e ".[pose,dev]"
+.venv/bin/pip install -e ".[pose,web,dev]"
 .venv/bin/pytest
 ```
 
@@ -130,7 +153,7 @@ The tests are synthetic (generated poses and frames), so no video files are need
 
 1. ~~**Pipeline:** split from the CLI; auto-detect face-on vs down-the-line; save your height in a config file.~~ Done.
 2. ~~**Coach:** one thing to work on, picked from each clip's numbers and tracked across sessions.~~ Done.
-3. **Local web app (`swingtracer serve`):** pick clips, choose options, click tracer points and scrub frames in the browser.
+3. ~~**Local web app (`swingtracer serve`):** pick clips, choose options, click tracer points and scrub frames in the browser.~~ Done.
 
 ## License
 
