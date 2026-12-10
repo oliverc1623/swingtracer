@@ -27,15 +27,23 @@ The pose model (about 30 MB) downloads to `~/.cache/tracer/` the first time you 
 ## Use
 
 ```sh
-# Down the line: ball tracer. Opens a picker on first run: click the apex and the landing spot.
+# No mode flag: the camera view is detected from the pose. A face-on clip gets --faceon;
+# a down-the-line clip gets the ball tracer, which opens a picker on the first run
+# (click the apex and the landing spot).
 swingtracer SWING.mp4
+
+# Save your height once, so the cm numbers are right on every later run
+swingtracer SWING.mp4 --faceon --height-cm 183 --remember
 
 # Down the line: head movement and swing plane, no tracer
 swingtracer SWING.mp4 --head --club --no-trace
 
 # Face-on: body analysis, plus a phone-shaped copy for Shorts
 swingtracer SWING.mp4 --faceon --height-cm 183
-swingtracer SWING.mp4 --faceon --shorts --height-cm 183
+swingtracer SWING.mp4 --faceon --shorts
+
+# Down the line, filmed in portrait: Shorts works for every mode
+swingtracer SWING.mp4 --head --club --shorts
 ```
 
 Outputs are written next to the clip:
@@ -45,12 +53,15 @@ Outputs are written next to the clip:
 | `SWING_traced.mp4` | the ball tracer |
 | `SWING_analysis.mp4` | `--head` / `--club` |
 | `SWING_faceon.mp4` and `SWING_faceon.jpg` (a three-panel still) | `--faceon` |
-| `SWING_faceon_shorts.mp4` | `--shorts` |
+| `SWING_<mode>_shorts.mp4` (e.g. `SWING_faceon_shorts.mp4`) | `--shorts` |
 | `SWING_plane.jpg` | `--club` |
 
 Analysis is cached in sidecar files next to the clip (`*.pose.json`, `*.club.json`, `*.tracer.json`), so reruns with different options are fast.
 
+**Settings:** `--remember` saves `--height-cm` to `~/.config/swingtracer/config.toml`. Flags on the command line always win over the file.
+
 **Useful overrides:**
+- `--view faceon` or `--view dtl`: when the detected camera view is wrong. The log prints the detection score; clips near the cut are flagged.
 - `--impact-frame N` and `--top-frame N`: set impact or the top of the backswing by hand when detection is off.
 - `--repick`: click the tracer points again.
 - `--fix-club`: click the clubhead on frames the club tracker got wrong.
@@ -60,14 +71,15 @@ Analysis is cached in sidecar files next to the clip (`*.pose.json`, `*.club.jso
 
 - **Scale (cm).** Face-on: from your height (`--height-cm`), because the ball sits closer to the camera than your body. Down the line: from the ball's diameter.
 - **Top of backswing.** Face-on: where the club turns around, not where the hands are highest. On a real clip the hands' highest point came 9 frames (0.15 s) too late, which pushed the tempo ratio from 2.5:1 up to 4.8:1.
-- **Impact.** The first frame with the ball gone. Without a visible ball, it's estimated from the hands, which is often a frame or two early.
+- **Impact.** The first frame with the ball gone. White balls and yellow range balls are both detected. Without a visible ball, impact is estimated from the hands, which is often a frame or two early.
 
 ### Filming tips
 
 - **Tripod.** Face-on: square to your chest at about hip height. Down the line: behind your hands, pointing along the target line.
 - **Framing.** Keep your whole body, the ball and the club at the top of the backswing in frame.
 - **Frame rate.** 60 fps or more. At 30 fps the ball is visible for only a few frames.
-- **Ball.** A white ball works best for detecting impact face-on.
+- **Ball.** Keep it in frame, so impact can be found from the ball leaving.
+- **Shorts.** For down-the-line clips, film in portrait.
 
 ## Tests
 
@@ -80,7 +92,7 @@ The tests are synthetic (generated poses and frames), so no video files are need
 
 ## Roadmap
 
-1. **Pipeline:** split from the CLI; auto-detect face-on vs down-the-line; save your height in a config file.
+1. ~~**Pipeline:** split from the CLI; auto-detect face-on vs down-the-line; save your height in a config file.~~ Done.
 2. **Coach:** one thing to work on, picked from each clip's numbers and tracked across sessions.
 3. **Local web app (`swingtracer serve`):** pick clips, choose options, click tracer points and scrub frames in the browser.
 

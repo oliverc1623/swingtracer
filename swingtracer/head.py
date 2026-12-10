@@ -82,7 +82,7 @@ def _all(lm) -> list[list[float]]:
     return [[round(float(p.x), 5), round(float(p.y), 5), round(float(p.visibility or 0), 3)] for p in lm]
 
 
-def load_pose(info: video.VideoInfo, src: Path) -> dict:
+def load_pose(info: video.VideoInfo, src: Path, log=print) -> dict:
     """Pose landmarks for the clip, from SWING.pose.json or by running the model (cached after)."""
     import json
     import time
@@ -93,12 +93,12 @@ def load_pose(info: video.VideoInfo, src: Path) -> dict:
         pose = None
     if pose is None:
         t = time.time()
-        print("running the pose model on every frame (once per clip) ...")
+        log("running the pose model on every frame (once per clip) ...")
         pose = run_pose(info)
         cache.write_text(json.dumps(pose, separators=(",", ":")))
-        print(f"  {len(pose['ear'])} frames in {time.time() - t:.1f}s, saved {cache.name}")
+        log(f"  {len(pose['ear'])} frames in {time.time() - t:.1f}s, saved {cache.name}")
     else:
-        print(f"using cached pose from {cache.name}")
+        log(f"using cached pose from {cache.name}")
     return pose
 
 

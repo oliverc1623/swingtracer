@@ -28,7 +28,7 @@ from the shoulders (above the hips and off the body); the top is where its
 smoothed speed bottoms out. If the dip isn't clear, the hands' top is kept.
 
 Impact: the DTL ball detector (detect.py) doesn't work face-on, so the ball is
-found here: a white, ball-sized blob on the mat below the feet at the top of the
+found here: a white or yellow (range ball), ball-sized blob on the mat below the feet at the top of the
 backswing (the club is away from it then), then the frame from which it's gone.
 """
 
@@ -230,6 +230,20 @@ def club_top(frames: dict[int, np.ndarray], lm: np.ndarray, i0: int, i1: int,
 
 # ---------------------------------------------------------------- ball / impact
 
+def ball_mask(bgr: np.ndarray) -> np.ndarray:
+    """Pixels that could be a golf ball: white, or the pale-to-saturated yellow of a range ball
+    (OpenCV hue ~16-40 of 180; measured on a sunlit range ball: hue 20-37, saturation 80-180).
+    The green mat and grass sit at hue ~60-80. A close joins the two halves of a ball split by
+    its dark seam before the open removes speckle."""
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    hue, sat, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    white = (val > 165) & (sat < 70)
+    yellow = (hue >= 16) & (hue <= 40) & (sat >= 60) & (val > 120)
+    mask = (white | yellow).astype(np.uint8)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    return cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+
+
 def find_ball(info: video.VideoInfo, pose: dict, address: int, top: int) -> tuple[tuple[float, float], int] | None:
     """(ball at address as frame fractions, first frame with the ball gone), or None."""
     lm_a, lm_t = pose["lm"][address], pose["lm"][top]
@@ -250,10 +264,8 @@ def find_ball(info: video.VideoInfo, pose: dict, address: int, top: int) -> tupl
     if top >= len(crops):
         return None
 
-    # White, round, ball-sized blobs at the top of the backswing.
-    hsv = cv2.cvtColor(crops[top], cv2.COLOR_BGR2HSV)
-    mask = ((hsv[..., 2] > 165) & (hsv[..., 1] < 70)).astype(np.uint8)
-    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+    # White or yellow (range ball), round, ball-sized blobs at the top of the backswing.
+    mask = ball_mask(crops[top])
     n, _, st, cen = cv2.connectedComponentsWithStats(mask)
     best = None
     for k in range(1, n):
@@ -377,20 +389,20 @@ def analyse(info: video.VideoInfo, pose: dict, impact_override: int | None = Non
                        hand_top=hand_top, top_src=top_src)
 
 
-def report(t: FaceOnTrack) -> None:
+def report(t: FaceOnTrack, log=print) -> None:
     u = t.unit
     side = "right" if t.target > 0 else "left"
     when = f"between f{t.impact - 1} and f{t.impact}" if t.impact_t != t.impact else f"f{t.impact}"
-    print(f"face-on: target is screen-{side}; address f{t.address}, top f{t.top}, impact {when}")
+    log(f"face-on: target is screen-{side}; address f{t.address}, top f{t.top}, impact {when}")
     if t.top_src == "club":
-        print(f"  top: the club stops going back at f{t.top} (hands highest at f{t.hand_top})")
+        log(f"  top: the club stops going back at f{t.top} (hands highest at f{t.hand_top})")
     elif t.top_src == "manual":
-        print(f"  top: set by --top-frame (hands highest at f{t.hand_top})")
+        log(f"  top: set by --top-frame (hands highest at f{t.hand_top})")
     else:
-        print("  top: from the hands' highest point (club reversal not clear; --top-frame N to set it)")
-    print(f"  tempo: backswing {t.backswing_s:.2f} s, downswing {t.downswing_s:.2f} s, "
+        log("  top: from the hands' highest point (club reversal not clear; --top-frame N to set it)")
+    log(f"  tempo: backswing {t.backswing_s:.2f} s, downswing {t.downswing_s:.2f} s, "
           f"ratio {t.tempo_ratio:.1f}:1 (common reference ~{TEMPO_REF:.0f}:1)")
-    print(f"  {'':16}{'address':>9}{'top':>9}{'impact':>9}   (+ = toward target)")
+    log(f"  {'':16}{'address':>9}{'top':>9}{'impact':>9}   (+ = toward target)")
     rows = [("pelvis shift", lambda k: t.dx("pelvis", k), u),
             ("trail hip", lambda k: t.dx("trail_hip", k), u),
             ("lead hip", lambda k: t.dx("lead_hip", k), u),
@@ -401,19 +413,19 @@ def report(t: FaceOnTrack) -> None:
             ("hip tilt", t.hip_tilt, "deg")]
     for name, f, unit in rows:
         vals = "".join(f"{f(k):+9.1f}" for k in t.keyframes.values())
-        print(f"  {name:16}{vals}  {unit}")
+        log(f"  {name:16}{vals}  {unit}")
     if t.scale_src == "height":
-        msg = "scale: from --height-cm"
+        msg = "scale: from your height (--height-cm or the config file)"
         if t.implied_height_cm:
             msg += f" (the ball's size would imply {t.implied_height_cm:.0f} cm; it reads low face-on)"
-        print("  " + msg)
+        log("  " + msg)
     elif t.scale_src == "ball":
-        print(f"  WARNING: scale from the ball, which sits closer to the camera than you face-on, so cm read "
+        log(f"  WARNING: scale from the ball, which sits closer to the camera than you face-on, so cm read "
               f"low (implies you are ~{t.implied_height_cm:.0f} cm tall). Pass --height-cm for accurate cm.")
     else:
         why = (f"the ball's size implies you are ~{t.implied_height_cm:.0f} cm tall (camera too close to the "
                f"ball for its scale to hold at your body)" if t.implied_height_cm else "no usable ball")
-        print(f"  WARNING: {why}, so movement is in pixels. Pass --height-cm for cm.")
+        log(f"  WARNING: {why}, so movement is in pixels. Pass --height-cm for cm.")
     if t.impact_estimated:
-        print("  WARNING: ball not found; impact estimated from the hands (often 1-2 frames early). "
+        log("  WARNING: ball not found; impact estimated from the hands (often 1-2 frames early). "
               "Pass --impact-frame N to set it.")
