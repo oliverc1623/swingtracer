@@ -41,6 +41,10 @@ class RenderOptions:
     impact_frame: int | None = None
     top_frame: int | None = None
 
+    # coach
+    coach: bool = True  # pick one thing to work on (and record it in history.jsonl)
+    tip_card: bool = False  # append the tip as an end card to the video
+
     # output
     replay_speed: float = 0.25
     width: int | None = None

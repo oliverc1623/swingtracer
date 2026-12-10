@@ -6,7 +6,8 @@ Golf swing video analysis from a phone clip:
 - **Head (`--head`):** how far the head moves up and down and toward the ball, in cm, with a slow-motion replay.
 - **Club (`--club`):** shaft and clubhead tracking against 2D swing-plane lines, with readouts at the P2, P3, P5 and P6 checkpoints.
 - **Face-on (`--faceon`):** hip and head sway, pelvis shift, spine, shoulder and hip tilt, and backswing:downswing tempo.
-- **Shorts (`--shorts`):** a 1080×1920 version of a face-on render for YouTube Shorts and Reels.
+- **Shorts (`--shorts`):** a 1080×1920 version for YouTube Shorts and Reels.
+- **Coach:** every clip ends with **one thing to work on**, picked from its numbers and your earlier clips.
 
 Everything runs locally. Pose comes from MediaPipe, the club and ball from OpenCV, and video encoding from ffmpeg.
 
@@ -67,6 +68,41 @@ Analysis is cached in sidecar files next to the clip (`*.pose.json`, `*.club.jso
 - `--fix-club`: click the clubhead on frames the club tracker got wrong.
 - `swingtracer -h` lists every option.
 
+### One thing to work on
+
+After each render the coach prints a single focus: what to work on, why (with this clip's numbers), a feel, a drill, and the numbers that mean it's fixed. For example:
+
+```
+ONE THING TO WORK ON (pivot; new: bigger than your last focus (turn, don't slide, in the backswing))
+  Keep your head back and let your hips lead
+  why:   At impact your head is +13 cm toward the target but your pelvis only +3 cm: your upper body gets ahead of your hips.
+  feel:  Start down by bumping your lead hip toward the target while your head stays behind the ball until after impact.
+  drill: Push an alignment stick into the ground just outside your lead hip. ...
+  done when: head at impact within +5 cm, and pelvis at least +5 cm toward the target
+  trend (2 clips, oldest first): +3.2 -> +13.3
+```
+
+**How the focus is chosen.** Faults are grouped in tiers and worked on in this order:
+
+| Tier | Camera view | Checks |
+|---|---|---|
+| 1. Pivot | face-on | head sway at the top, head lunging at impact, weight shift, spine tilt at impact |
+| 2. Height | down the line | head dipping, standing up through impact |
+| 3. Swing plane | down the line (`--club`) | under or over the plane in the downswing |
+| 4. Tempo | face-on | backswing length, backswing:downswing ratio |
+
+- The focus is the highest tier with a problem, then the worst problem within that tier.
+- A focus carries over to your next clip from the same view while it's still a comparable problem, so the advice doesn't flip from swing to swing.
+- Once a focus is fixed, the tip counts clips on target (e.g. `1/3`). After 3 in a row, it's done.
+
+**Where it's saved:**
+- `history.jsonl` in the clip's folder holds each clip's numbers and focus, ordered by filming date. Re-running a clip replaces its entry.
+- `SWING.report.json` holds the full report for one clip.
+
+**Options:** `--tip-card` adds the tip to the end of the video as a still card. `--no-coach` skips the coach entirely. A plain ball-tracer run still measures your head, so every clip gets a tip.
+
+The thresholds are provisional, picked from real clips and common coaching ranges, not from a published standard. They're all in `coach.THRESH`. The face-on overlay uses the same values, so a red number and a tip always agree.
+
 ### How the numbers are measured
 
 - **Scale (cm).** Face-on: from your height (`--height-cm`), because the ball sits closer to the camera than your body. Down the line: from the ball's diameter.
@@ -93,7 +129,7 @@ The tests are synthetic (generated poses and frames), so no video files are need
 ## Roadmap
 
 1. ~~**Pipeline:** split from the CLI; auto-detect face-on vs down-the-line; save your height in a config file.~~ Done.
-2. **Coach:** one thing to work on, picked from each clip's numbers and tracked across sessions.
+2. ~~**Coach:** one thing to work on, picked from each clip's numbers and tracked across sessions.~~ Done.
 3. **Local web app (`swingtracer serve`):** pick clips, choose options, click tracer points and scrub frames in the browser.
 
 ## License

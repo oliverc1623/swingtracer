@@ -100,6 +100,10 @@ def main(argv=None) -> None:
                     help="camera view when no mode is given (default: detect it from the pose)")
     ap.add_argument("--remember", action="store_true",
                     help="save --height-cm to the config file for later runs")
+    ap.add_argument("--no-coach", dest="coach", action="store_false",
+                    help="don't pick one thing to work on (and don't add the clip to history.jsonl)")
+    ap.add_argument("--tip-card", action="store_true",
+                    help="append the one-thing-to-work-on tip to the end of the video")
     ap.add_argument("--no-trace", action="store_true", help="skip the ball tracer (use with --head or --club)")
     ap.add_argument("--height-cm", type=float,
                     help="your height; sets the cm scale (otherwise it comes from the ball's size, which reads "
