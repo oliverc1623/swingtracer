@@ -17,13 +17,18 @@ dependencies = [
 [project.optional-dependencies]
 # --head, --club, --faceon (pose landmarks + HUD text)
 pose = ["mediapipe>=1.2", "pillow>=10.1"]
-dev = ["pytest>=8"]
+# swingtracer serve: the local web app
+web = ["fastapi>=0.115", "uvicorn>=0.30", "python-multipart>=0.0.9"]
+dev = ["pytest>=8", "httpx>=0.27"]
 
 [project.scripts]
 swingtracer = "swingtracer.cli:main"
 
 [tool.setuptools]
-packages = ["swingtracer"]
+packages = ["swingtracer", "swingtracer.web"]
+
+[tool.setuptools.package-data]
+"swingtracer.web" = ["static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
